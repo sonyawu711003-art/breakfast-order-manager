@@ -33,6 +33,27 @@ function parseMessages(text){
  }
  flush();return messages
 }
+function orderLines(lines,year){
+ const result=[];
+ const dateOnly=/^\d{1,2}[/.月]\d{1,2}(?:日)?\s*(?:\([一二三四五六日]\)|星期[一二三四五六日])?$/;
+ for(let i=0;i<lines.length;i++){
+  let end=i;
+  while(end<lines.length&&dateOnly.test(lines[end]))end++;
+  if(end>i+1&&/各\s*[一1]/.test(lines[end]||'')){
+   for(let j=i;j<end;j++)result.push(lines[j]+' '+lines[end]);
+   i=end;continue;
+  }
+  const header=lines[i].match(/^(.*?)(小漢堡|貝果)\s*[-－]\s*$/);
+  const next=lines[i+1];
+  if(header&&next&&window.BreakfastLineParser.dates(header[1],year).length===1&&
+     !window.BreakfastLineParser.dates(next,year).length){
+   result.push(header[1]+(header[2]==='小漢堡'?'小漢堡-':'')+next);
+   i++;continue;
+  }
+  result.push(lines[i]);
+ }
+ return result;
+}
 function candidates(text,opts){
  opts=opts||{};
  const from=opts.from||'',to=opts.to||'',fromDateTime=opts.fromDateTime||'',toDateTime=opts.toDateTime||'',names=opts.menu||[];
@@ -49,9 +70,11 @@ function candidates(text,opts){
   if(staff.has(canon(msg.sender)))continue;
   const raw=canon(msg.body);
   if(!raw||/^\s*\[(?:貼圖|照片|記事本|影片|檔案)\]/.test(raw))continue;
-  if(!orderSignal.test(raw)&&!names.some(n=>raw.includes(n)))continue;
+  if(/(?:可以|能不能|可否).*(?:一起喊|一起訂|一起下單)/.test(raw)&&!/(?:[+×x*]\s*\d|\d\s*[份個盒組顆])/.test(raw))continue;
+  const quantityOnly=/^(?:加|[+×])\s*\d+\s*(?:個|份|組|盒)?$/.test(raw);
+  if(!quantityOnly&&!orderSignal.test(raw)&&!names.some(n=>raw.includes(n)))continue;
   if(/^(?:謝謝|感謝|好|有|沒事)/.test(raw)&&!names.some(n=>raw.includes(n)))continue;
-  const lines=raw.split(/\n/).map(canon).filter(Boolean);
+  const lines=orderLines(raw.split(/\n/).map(canon).filter(Boolean),+msg.posted.slice(0,4));
   // A date-only range and its product are often on consecutive LINE lines.
   // Keep them together so a message sent on 11/20 for 11/24–11/26
   // cannot silently become an 11/20 pickup order.
@@ -71,7 +94,11 @@ function candidates(text,opts){
    else if(/今天|今早|今日/.test(line)&&!/\d{1,2}\s*\/\s*\d{1,2}/.test(line))current=msg.posted;
    const ds=window.BreakfastLineParser.dates(line,yy);
    if(ds.length===1)current=ds[0].date;
-   const found=window.BreakfastLineParser.parseLine(line,{customer:msg.sender,year:yy,menu:names,defaultDate:current,sourceIndex:0,lineNo:msg.line*100+j});
+   let found=window.BreakfastLineParser.parseLine(line,{customer:msg.sender,year:yy,menu:names,defaultDate:current,sourceIndex:0,lineNo:msg.line*100+j});
+   const burger=line.match(/(小漢堡-[^\s，,+×*]+)$/);
+   if(burger&&ds.length===1){
+    found=[{customer:msg.sender,date:ds[0].date,item:burger[1],qty:1,mode:'add',sourceIndex:0,reviewRequired:true,reason:'分行小漢堡口味，請核對正式品名'}];
+   }
    for(let k=0;k<found.length;k++){
     const x=found[k];
     x.notes=x.item==='田園沙拉'&&/任一|任選|任何一款/.test(raw)&&/雞肉沙拉/.test(raw)?'每份田園沙拉加購任一款雞肉（雞肉口味與加購價待確認）；原始訊息：'+raw:raw;x.messageDate=msg.posted;x.messageTime=msg.time;x.sourceLine=msg.line;
@@ -82,7 +109,7 @@ function candidates(text,opts){
    }
   }
   if(extracted.length)results.push(...extracted);
-  else if(changeSignal.test(raw)||/幫我留|預訂|我要|再加/.test(raw)){
+  else if(quantityOnly||orderSignal.test(raw)||changeSignal.test(raw)){
    unresolved.push({sender:msg.sender,posted:msg.posted,time:msg.time,line:msg.line,body:raw,reason:'無法可靠判讀，需人工核對原始對話'});
   }
  }
@@ -90,3 +117,4 @@ function candidates(text,opts){
 }
 window.BreakfastLineTxt={parseMessages,candidates,messageTime24};
 })();
+

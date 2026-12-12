@@ -9,7 +9,7 @@
 <div class="card"><h2>② 核對原始文字</h2><p class="hint">更推薦直接匯入 LINE 匯出的聊天紀錄 TXT，可保留原本的發言人與時間；若只有照片，仍可用上方 OCR。</p><label>LINE 聊天紀錄 TXT（可選）<input type="file" id="chatTxt" accept=".txt,text/plain"></label><div class="cols"><label>訊息起始日期<input id="txtFrom" type="date"></label><label>訊息起始時間<input id="txtFromTime" type="time" value="00:00" step="60"></label><label>訊息結束日期<input id="txtTo" type="date"></label><label>訊息結束時間<input id="txtToTime" type="time" value="23:59" step="60"></label></div><p class="hint">依 LINE 訊息「發送日期＋時間」篩選，非取餐日期。起迄時間都包含在內，適合分批補讀新訂單；重複訊息送審時仍會嘗試排除。</p><button class="alt" onclick="importChatTxt()">讀取 TXT 原始訊息</button><p class="hint">可貼上 LINE 匯出的文字，也可直接改正 OCR 內容。識別結果還不是正式訂單。</p><textarea rows="9" id="rawText" placeholder="可先選擇截圖辨識，或貼上 LINE 原始對話"></textarea><label>預設取餐日期（無法辨識時用）<input type="date" id="defaultDate"></label><button onclick="extractCandidates()">從文字產生候選單</button> <button class="alt" onclick="addCandidate()">手動新增一筆候選</button></div>
 <div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
 </div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261209-salad-review"></script><script src="./line-txt-v3.js?v=20261122-comma-items4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261213-multiline"></script><script src="./line-txt-v3.js?v=20261213-multiline"></script>
 <script>
 let api=null,user=null,menu=[],existing=[],proposals=[],selectedFiles=[],fileHashes=[],fileTexts=[],currentSource='image';
 const $=id=>document.getElementById(id);
@@ -18,18 +18,21 @@ const money=v=>v==null?'未定價':'$'+Number(v).toFixed(0);
 const categories=['巧克力藍莓乳酪','南瓜焦糖乳酪','鐵觀音桂圓','松露鹽之花','蜂蜜燕麥','起司三重奏','原味明太子','大甲芋頭','南瓜焦糖','巧克力藍莓','三明治','帕瑪森','布里歐','漢堡','吐司','沙拉','紅茶','咖啡','奶茶','貝果'];
 /* 對照正式菜單：短名稱、別名只在唯一匹配時帶入售價。 */
 const itemAliases={
+ '手工布里歐小漢堡-煙燻手拋牛肉排':['小漢堡-煙燻手拋牛肉排'],
+ '碳金流沙乳酪貝果':['碳金流沙','炭金流沙'],
+ '絲絨藍莓乳酪貝果':['絲絨藍莓'],
  '咖啡核桃貝果':['咖啡核桃'],
  '抹茶開心果貝果':['抹茶開心果'],
  '大甲香芋貝果':['大甲芋頭','大甲香芋'],
  '原味炙燒北海道明太子貝果':['原味明太子','原味炙燒明太子'],
  '巧克力藍莓乳酪貝果':['巧克力藍莓','巧克力藍莓乳酪'],
- '南瓜焦糖乳酪貝果':['南瓜焦糖','南瓜焦糖乳酪'],
+ '南瓜焦糖乳酪貝果':['南瓜焦糖','南瓜焦糖乳酪','焦糖南瓜貝果','南瓜貝果','焦糖南瓜','南瓜'],
  '鐵觀音桂圓貝果':['鐵觀音桂圓'],
  '松露鹽之花貝果':['松露鹽之花'],
  '蜂蜜燕麥貝果':['蜂蜜燕麥'],
  '巧克力阿華田貝果':['阿華田','巧克力阿華田'],
  '抹茶卡士達貝果':['抹茶卡士達'],
- '牛奶芝麻奶霜貝果':['牛奶芝麻奶霜'],
+ '牛奶芝麻奶霜貝果':['牛奶芝麻奶霜','芝麻奶霜貝果','芝麻奶霜','芝麻'],
  '白玉紅豆抹茶貝果':['白玉紅豆抹茶'],
  '玫瑰蔓越莓紅寶石':['蔓越莓紅寶石','蔓越莓玫瑰紅寶石','蔓越莓玫瑰'],
  '起司三重奏':['起司三重奏'],
@@ -377,4 +380,5 @@ finally{button.disabled=false}
 }
 const today=new Date();const daysAgo=new Date(today);daysAgo.setDate(daysAgo.getDate()-7);$('txtFrom').value=daysAgo.getFullYear()+'-'+String(daysAgo.getMonth()+1).padStart(2,'0')+'-'+String(daysAgo.getDate()).padStart(2,'0');$('txtTo').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');init();
 </script></body></html>
+
 

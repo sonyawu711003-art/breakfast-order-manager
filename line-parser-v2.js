@@ -23,7 +23,7 @@ function itemText(s){
  return s.replace(/(?:不用|不要|不加|不附|不放|免|去掉|不需)(?:要)?\s*沙拉醬/g, m=>' '.repeat(m.length));
 }
 function itemMatches(s,extra){s=itemText(s);const names=[...new Set([...catalog,...(extra||[])])].filter(Boolean).sort((a,b)=>b.length-a.length);const hits=[];for(let i=0;i<s.length;i++){const name=names.find(n=>s.startsWith(n,i));if(!name)continue;hits.push({item:name,start:i,end:i+name.length});i+=name.length-1}return hits}
-function qtyAfter(fragment){const m=fragment.match(/^\s*(?:[×xX*+]\s*(\d{1,2})|(\d{1,2})\s*(?:個|顆|份|杯|組)?(?=\s*(?:[，,、+]|$|謝謝|不加|不要|加蛋|加厚蛋)))/);return m?Number(m[1]||m[2]):1}
+function qtyAfter(fragment){const m=fragment.match(/^\s*(?:[=×xX*+]\s*(\d{1,2})|(\d{1,2})\s*(?:個|顆|份|杯|組)?(?=\s*(?:[，,、+]|$|謝謝|不加|不要|加蛋|加厚蛋)))/);return m?Number(m[1]||m[2]):1}
 function explicitItemList(s,ctx,ds){
  // A compact list may span dates: "11/24芝麻奶霜×2+巧克力花生焦糖×1 11/26檸檬×1".
  // Require complete date-led segments so unrelated notes cannot become products.
@@ -51,7 +51,7 @@ function separatedItemList(s,ctx,ds){
  if(parts.length<2||parts.some(x=>!x))return null;
  const entries=[];
  for(const part of parts){
-  const q=part.match(/^(.+?)\s*(?:[×xX*+]\s*(\d{1,2})|(\d{1,2})\s*(?:個|顆|份|杯|盒|組))$/);
+  const q=part.match(/^(.+?)\s*(?:[=×xX*+]\s*(\d{1,2})|(\d{1,2})\s*(?:個|顆|份|杯|盒|組))$/);
   const item=(q?q[1]:part).trim().replace(/^(?:我要|想要|幫我留|預訂)\s*/,'');
   if(item.length<2||item.length>60)return null;
   if(!item||(!/(?:貝果|三明治|沙拉|吐司|漢堡|紅茶|奶茶|咖啡|可頌)/.test(item)&&
@@ -120,9 +120,9 @@ function parseLine(line,ctx){const s=canon(line);
     to>=from&&(to-from)/86400000<=14&&qty>=1&&qty<=50){
    const out=[];for(let d=new Date(from),i=0;d<=to;d.setDate(d.getDate()+1),i++){
     const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    out.push({customer:ctx.customer||'',date,item:'田園沙拉',qty,
-     notes:'田園沙拉，每份加購任一款雞肉（雞肉口味待確認）；原文：'+s,
-     mode:'add',reviewRequired:true,reason:'每天各一份田園沙拉＋雞肉加購；雞肉口味及加購價待確認',
+    out.push({customer:ctx.customer||'',date,item:ctx.menu?.includes('任一雞肉沙拉')?'任一雞肉沙拉':'田園沙拉',qty,
+     notes:s,
+     mode:'add',reviewRequired:true,reason:'按日期分列雞肉沙拉，請核對口味與數量',
      sourceIndex:ctx.sourceIndex??0,line:ctx.lineNo*100+i});
    }
    return out;
@@ -227,4 +227,5 @@ out.push(...parseLine(s,{year,menu,customer,sourceIndex,defaultDate:date,lineNo}
 return out}
 window.BreakfastLineParser={parse,parseLine,dates,joinWrappedItemLists};
 })();
+
 
