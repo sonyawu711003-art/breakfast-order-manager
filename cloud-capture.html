@@ -16,6 +16,10 @@
 #gridCells input[type=date] {padding:5px;max-width:100%}
 #gridCells .gridDates label {min-width:0}
 #gridEditor {min-width:0}
+#gridResult:empty {display:none}
+#gridSummary,#gridResult {background:#fff3d9;padding:12px;border-radius:12px;line-height:1.6;scroll-margin-top:20px}
+#gridEditor [aria-invalid=true] {border:2px solid #ad3614;background:#fff1e7}
+#gridEditor .gridError {color:#9b3017;font-weight:700;margin-bottom:5px}
 #gridPreview {display:block;max-height:none;margin:8px auto}
 @media (max-width:580px){
  #gridCells .gridFields {grid-template-columns:100%}
@@ -29,9 +33,9 @@
 <div class="card" id="access"><b>登入狀態確認中…</b></div>
 <div id="content" class="hidden">
 <div class="card"><h2>① 選擇 LINE 截圖</h2><input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp"><button id="scanBtn" onclick="scanImages()">辨識截圖</button><div id="scanMsg" class="status"></div><div id="thumbnails"></div></div>
-<div class="card"><h2>日期表格截圖｜逐列核對</h2><p class="hint">適用「品項、備註、日期」格線表。每張表填一位客人，圖片請裁至表格外框。</p><input type="file" id="gridImage" accept="image/png,image/jpeg,image/webp" onchange="resetGridFile()"><button type="button" id="gridScan" onclick="scanOrderGrid()">辨識日期表格</button><p id="gridStatus" role="status"></p><div id="gridEditor" hidden><img id="gridPreview" style="max-width:100%" alt="原始訂單表格"><label>客人名稱<input id="gridCustomer"></label><datalist id="gridMenu"></datalist><table id="gridCells"></table><p class="hint">空格不計單。「記事本登記」請先核對是否已登記。</p><button onclick="createGridCandidates()">從表格產生候選單</button></div></div>
+<div class="card"><h2>日期表格截圖｜逐列核對</h2><p class="hint">適用「品項、備註、日期」格線表。每張表填一位客人，圖片請裁至表格外框。</p><input type="file" id="gridImage" accept="image/png,image/jpeg,image/webp" onchange="resetGridFile()"><button type="button" id="gridScan" onclick="scanOrderGrid()">辨識日期表格</button><p id="gridStatus" role="status"></p><div id="gridEditor" hidden><img id="gridPreview" style="max-width:100%" alt="原始訂單表格"><label>客人名稱<input id="gridCustomer"></label><datalist id="gridMenu"></datalist><table id="gridCells"></table><p class="hint">空格不計單。「記事本登記」請先核對是否已登記。</p><button type="button" onclick="createGridCandidates()">從表格產生候選單</button><p id="gridResult" role="status" aria-live="polite"></p></div></div>
 <div class="card"><h2>② 核對原始文字</h2><p class="hint">更推薦直接匯入 LINE 匯出的聊天紀錄 TXT，可保留原本的發言人與時間；若只有照片，仍可用上方 OCR。</p><label>LINE 聊天紀錄 TXT（可選）<input type="file" id="chatTxt" accept=".txt,text/plain"></label><div class="cols"><label>訊息起始日期<input id="txtFrom" type="date"></label><label>訊息起始時間<input id="txtFromTime" type="time" value="00:00" step="60"></label><label>訊息結束日期<input id="txtTo" type="date"></label><label>訊息結束時間<input id="txtToTime" type="time" value="23:59" step="60"></label></div><p class="hint">依 LINE 訊息「發送日期＋時間」篩選，非取餐日期。起迄時間都包含在內，適合分批補讀新訂單；重複訊息送審時仍會嘗試排除。</p><button class="alt" onclick="importChatTxt()">讀取 TXT 原始訊息</button><p class="hint">可貼上 LINE 匯出的文字，也可直接改正 OCR 內容。識別結果還不是正式訂單。</p><textarea rows="9" id="rawText" placeholder="可先選擇截圖辨識，或貼上 LINE 原始對話"></textarea><label>預設取餐日期（無法辨識時用）<input type="date" id="defaultDate"></label><button onclick="extractCandidates()">從文字產生候選單</button> <button class="alt" onclick="addCandidate()">手動新增一筆候選</button></div>
-<div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
+<div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="gridSummary" role="status" tabindex="-1" hidden></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
 </div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261213-multiline"></script><script src="./line-txt-v3.js?v=20261213-multiline"></script>
 <script>
@@ -225,7 +229,8 @@ function newCandidate(data={}){return {check:false,customer:'',date:$('defaultDa
 function extractCandidates(){
 const raw=$('rawText').value;if(!raw.trim()){alert('請先辨識或貼上文字');return}
 if(currentSource==='grid'&&raw===gridSourceText){
- $('sendMsg').textContent='表格已產生候選單。若已修改表格，請用「從表格產生候選單」重新計算。';
+ if(gridDirty||!proposals.length)return createGridCandidates();
+ $('candidates').scrollIntoView({block:'start'});
  return;
 }
 let parsed=[],unresolved=[],readCount=0;
@@ -256,6 +261,7 @@ function groupCandidateIndices(){
 }
 function candidateAmount(p){return p.total!==''?Number(p.total):p.price!==''?Number(p.price)*Number(p.qty):null}
 function drawCandidates(){
+ $('gridSummary').hidden=true;
  const groups=groupCandidateIndices();
  $('candidates').innerHTML=groups.map((ids,g)=>{
   const first=proposals[ids[0]],items=ids.map(i=>proposals[i]);
@@ -368,6 +374,11 @@ function selectOnlyValidCandidates(){
  panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function sendToCloud(){
+ if(currentSource==='grid'&&gridDirty){
+  const target=$('gridEditor').hidden?$('gridStatus'):$('gridResult');
+  target.textContent='表格有變動，請先辨識並重新產生候選單，避免送出上一批。';
+  target.scrollIntoView({block:'center'});return;
+ }
  const chosen=proposals.filter(p=>p.check);
  if(!chosen.length){alert('請先勾選並校正至少一筆候選單');return}
  if(issueCandidates(true).length){showCandidateIssues(true);return}
@@ -382,6 +393,7 @@ const paths={};
 for(const p of chosen){
  if(selectedFiles[p.sourceIndex]&&!paths[p.sourceIndex]){
   const f=selectedFiles[p.sourceIndex],hash=fileHashes[p.sourceIndex]||await sha256(f);
+  fileHashes[p.sourceIndex]=hash;
   const ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg';
   const path=user.id+'/'+hash+'.'+ext;
   const {error}=await api.storage.from('breakfast-line-shots').upload(path,f,{upsert:false,contentType:f.type});
@@ -407,7 +419,7 @@ location.assign('./cloud.html?view=review');
 finally{button.disabled=false}
 }
 const today=new Date();const daysAgo=new Date(today);daysAgo.setDate(daysAgo.getDate()-7);$('txtFrom').value=daysAgo.getFullYear()+'-'+String(daysAgo.getMonth()+1).padStart(2,'0')+'-'+String(daysAgo.getDate()).padStart(2,'0');$('txtTo').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');init();
-</script><script src="./order-grid.js?v=20261213-grid4"></script></body></html>
+</script><script src="./order-grid.js?v=20261213-grid5"></script></body></html>
 
 
 

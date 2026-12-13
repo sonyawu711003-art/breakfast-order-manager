@@ -296,9 +296,35 @@ async function readOrderGrid(file,year,progress){
   return {dates,rows,uncertain};
  }finally{await Promise.all(Object.values(workers).map(worker=>worker.terminate()))}
 }
-let gridFile=null,gridPreviewUrl='';
+let gridFile=null,gridPreviewUrl='',gridDirty=false;
+function gridChanged(){
+ gridDirty=true;
+ $('gridSummary').hidden=true;
+ $('gridResult').textContent=currentSource==='grid'?'表格已變動，請重新產生候選單。':'';
+ if(currentSource==='grid')$('sendMsg').textContent='下方仍是上一次的候選單，請重新產生後再送審。';
+}
+function clearGridIssue(){
+ $('gridEditor').querySelector('.gridError')?.remove();
+ $('gridEditor').querySelector('[aria-invalid]')?.removeAttribute('aria-invalid');
+}
+function gridIssue(message,field){
+ const result=$('gridResult');
+ result.textContent=message;
+ if(!field){result.scrollIntoView({block:'center'});return}
+ field.setAttribute('aria-invalid','true');
+ const hint=document.createElement('div');
+ hint.className='gridError';
+ hint.textContent=message;
+ field.before(hint);
+ field.focus({preventScroll:true});
+ field.scrollIntoView({block:'center'});
+}
 function resetGridFile(){
  gridFile=null;
+ clearGridIssue();
+ gridChanged();
+ $('gridCells').replaceChildren();
+ $('gridPreview').removeAttribute('src');
  $('gridEditor').hidden=true;
  $('gridStatus').textContent='';
  if(gridPreviewUrl)URL.revokeObjectURL(gridPreviewUrl);
@@ -338,6 +364,7 @@ async function scanOrderGrid(){
   $('gridMenu').innerHTML=menu.map(m=>'<option value="'+esc(m.name)+'"></option>').join('');
   const cells=$('gridCells');
   cells.innerHTML=gridEditorHtml(dates,rows,uncertain);
+  $('gridEditor').oninput=()=>{clearGridIssue();gridChanged()};
   cells.oninput=event=>{
    const field=event.target;
    field.removeAttribute('data-uncertain');
@@ -348,38 +375,59 @@ async function scanOrderGrid(){
    });
   };
   gridFile=file;
+  $('gridResult').textContent='';
   $('gridEditor').hidden=false;
   status.textContent='已讀取 '+rows.length+' 列。每列上方附有原圖，請核對後產生候選單。'+
    (uncertain.size?'橘框標示 '+uncertain.size+' 格需特別核對。':'');
  }catch(e){status.textContent='表格辨識失敗：'+e.message}
  finally{$('gridImage').disabled=false;$('gridScan').disabled=false}
 }
-async function createGridCandidates(){
- if(!gridFile)return;
+function createGridCandidates(){
+ clearGridIssue();
+ gridDirty=true;
+ $('gridSummary').hidden=true;
+ if(!gridFile){
+  $('gridStatus').textContent='請重新選圖並按「辨識日期表格」。';
+  $('gridStatus').scrollIntoView({block:'center'});
+  return;
+ }
  try{
-  const customer=$('gridCustomer').value.trim();if(!customer)throw Error('請填寫這張表的客人名稱。');
-  const dates=Array.from($('gridCells').querySelectorAll('th input'),e=>e.value);
-  if(dates.some(d=>!d)||new Set(dates).size!==dates.length)throw Error('請核對每個日期欄，日期不可空白或重複。');
+  const customer=$('gridCustomer').value.trim();
+  if(!customer)return gridIssue('請填寫這張表的客人名稱。',$('gridCustomer'));
+  const headers=Array.from($('gridCells').querySelectorAll('th input'));
+  const dates=headers.map(e=>e.value);
+  for(const [i,d] of dates.entries()){
+   if(!d||dates.indexOf(d)!==i)return gridIssue('第 '+(i+1)+' 個取餐日'+(d?'重複，請修正。':'尚未填寫。'),headers[i]);
+  }
   const draft=[],totals=dates.map(()=>0);
   for(const [r,tr] of Array.from($('gridCells').querySelectorAll('tbody tr')).entries()){
-   const [item,notes,...values]=Array.from(tr.querySelectorAll('input'),e=>e.value.trim());
+   const fields=Array.from(tr.querySelectorAll('input'));
+   const [item,notes,...values]=fields.map(e=>e.value.trim());
    for(const [col,v] of values.entries()){
     if(!v||v==='0')continue;
-    if(!item||item.includes('?')||notes.includes('?')||!/^\d{1,3}$/.test(v)||Number(v)<1)throw Error('請核對第 '+(r+1)+' 列的品名、備註與數量。');
+    const row='第 '+(r+1)+' 列';
+    if(!item||item.includes('?'))return gridIssue(row+'的品名需要確認。',fields[0]);
+    if(notes.includes('?'))return gridIssue(row+'的備註需要確認。',fields[1]);
+    if(!/^\d{1,3}$/.test(v)||Number(v)<1)return gridIssue(row+' '+dates[col].slice(5)+' 的數量請填 1 至 999，未訂請留空。',fields[col+2]);
     const p=newCandidate({customer,date:dates[col],item,qty:Number(v),notes,sourceIndex:0,line:r*20+col,baseFlag:true,flag:true,reason:'日期表格，請核對原圖'});
     normalizeCandidateItem(p);draft.push(p);totals[col]+=Number(v);
    }
   }
-  if(!draft.length)throw Error('表格沒有可匯入的數量。');
-  const file=gridFile;
-  const hash=await sha256(file);
-  if(gridFile!==file)return;
-  selectedFiles=[gridFile];fileHashes=[hash];fileTexts=[];currentSource='grid';
+  if(!draft.length)return gridIssue('表格沒有可匯入的數量，請至少填寫一格。');
+  // Hash only when the photo is needed for submission. Rebuilding a draft
+  // must not depend on rereading a mobile file handle or uploading anything.
+  selectedFiles=[gridFile];fileHashes=[];fileTexts=[];currentSource='grid';
   gridSourceText=$('rawText').value=draft.map(p=>p.date+' '+p.item+' ×'+p.qty+' '+p.notes).join('\n');
   proposals=draft;
+  $('candidateValidation').classList.add('hidden');
   drawCandidates();
-  $('gridStatus').textContent='已產生 '+draft.length+' 筆候選，共 '+totals.reduce((a,b)=>a+b,0)+' 件。'+dates.map((d,i)=>d.slice(5).replace('-','/')+' 共 '+totals[i]+' 件').join('、');
-  $('sendMsg').textContent='表格已讀取，請勾選實際需送審的品項。';
- }catch(e){$('gridStatus').textContent=e.message}
+  gridDirty=false;
+  const summary=$('gridSummary');
+  const message=customer+'｜已產生 '+draft.length+' 筆候選，共 '+totals.reduce((a,b)=>a+b,0)+' 件。'+dates.map((d,i)=>d.slice(5).replace('-','/')+' 共 '+totals[i]+' 件').join('、');
+  $('gridResult').textContent=message;
+  summary.textContent=message+'。請核對下方品項，勾選後再送審。';
+  summary.hidden=false;
+  summary.focus({preventScroll:true});
+  summary.scrollIntoView({block:'start'});
+ }catch(e){gridIssue('無法產生候選單，請核對表格。'+e.message)}
 }
-
