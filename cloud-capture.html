@@ -1,18 +1,41 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>吃早餐｜LINE 截圖雲端送審</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f8f4;color:#234d40;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}header{background:#23594a;color:white;padding:18px}header h1{font-size:21px;margin:0}main{padding:16px;max-width:780px;margin:auto}h2{font-size:18px}.card{padding:15px;background:white;border:1px solid #d9e7dd;border-radius:14px;margin:12px 0}label{font-size:13px;font-weight:650}input,select,textarea{width:100%;font-size:16px;border:1px solid #bfd2c6;border-radius:9px;padding:10px;margin:5px 0 10px}textarea{min-height:80px}button{border:none;color:white;background:#245948;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:650}button:disabled{opacity:.45}.alt{background:#e9f3ec;color:#245948}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.cols{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hint{font-size:12px;color:#657d71}.warn{background:#fff1d8;border-radius:11px;padding:12px;font-size:13px}.red{color:#aa492a;font-size:13px}.hidden{display:none!important}a{color:#27664f}img{max-width:100%;max-height:200px;object-fit:contain}.candidate{border:1px solid #c7ded0;border-radius:12px;padding:14px;margin:14px 0;background:#fff}.order-line{border-top:1px solid #e1eae4;padding:12px 0}.order-summary{background:#edf7f0;padding:12px;border-radius:10px;margin:8px 0}.order-group strong{font-size:17px}.status{white-space:pre-wrap;font-size:13px;color:#8d5333}#gridCells input{min-width:4em;width:6em}#gridCells td:first-child input{width:14em}#gridCells th input{width:10em}</style><link rel="stylesheet" href="./capture-theme.css?v=20261109-validation1"></head><body>
+*{box-sizing:border-box}body{margin:0;background:#f3f8f4;color:#234d40;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}header{background:#23594a;color:white;padding:18px}header h1{font-size:21px;margin:0}main{padding:16px;max-width:780px;margin:auto}h2{font-size:18px}.card{padding:15px;background:white;border:1px solid #d9e7dd;border-radius:14px;margin:12px 0}label{font-size:13px;font-weight:650}input,select,textarea{width:100%;font-size:16px;border:1px solid #bfd2c6;border-radius:9px;padding:10px;margin:5px 0 10px}textarea{min-height:80px}button{border:none;color:white;background:#245948;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:650}button:disabled{opacity:.45}.alt{background:#e9f3ec;color:#245948}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}.cols{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hint{font-size:12px;color:#657d71}.warn{background:#fff1d8;border-radius:11px;padding:12px;font-size:13px}.red{color:#aa492a;font-size:13px}.hidden{display:none!important}a{color:#27664f}img{max-width:100%;max-height:200px;object-fit:contain}.candidate{border:1px solid #c7ded0;border-radius:12px;padding:14px;margin:14px 0;background:#fff}.order-line{border-top:1px solid #e1eae4;padding:12px 0}.order-summary{background:#edf7f0;padding:12px;border-radius:10px;margin:8px 0}.order-group strong{font-size:17px}.status{white-space:pre-wrap;font-size:13px;color:#8d5333}
+#gridCells {width:100%;border-collapse:collapse;table-layout:fixed}
+#gridCells th,#gridCells td {padding:2px;text-align:left}
+#gridCells .gridCrop {display:block;width:100%;height:auto;max-height:58px;object-fit:contain;object-position:left center}
+#gridCells .gridValue {display:block;min-width:0;font-size:14px}
+#gridCells input {min-width:0;margin:3px 0 8px;width:100%;font-size:16px}
+#gridCells input[data-uncertain] {border:2px solid #cb732c;background:#fff5dc}
+#gridCells .gridFields {display:grid;gap:0 12px;grid-template-columns:1fr 1fr}
+#gridCells .gridQty {display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:6px}
+#gridCells .gridQty input {padding-inline:4px;text-align:center}
+#gridCells .gridQty label {text-align:center}
+#gridCells tr {border-bottom:1px solid #ead5bc}
+#gridCells td {padding:15px 0}
+#gridCells .gridDates {display:grid;gap:6px 10px;grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+#gridCells input[type=date] {padding:5px;max-width:100%}
+#gridCells .gridDates label {min-width:0}
+#gridEditor {min-width:0}
+#gridPreview {display:block;max-height:none;margin:8px auto}
+@media (max-width:580px){
+ #gridCells .gridFields {grid-template-columns:100%}
+ #gridCells .gridCrop {margin-bottom:6px}
+ #candidates .order-line>.cols {grid-template-columns:100%}
+}
+</style><link rel="stylesheet" href="./capture-theme.css?v=20261109-validation1"></head><body>
 <header><div class="capture-brand"><div><h1>📸 吃早餐｜LINE 訂單匯入</h1><small>🥯 雙管理者共用待審核｜確認後才會更新正式訂單</small></div><img src="./assets/admin-duo-q.svg" width="78" height="62" alt="A 女管理者與 B 男管理者 Q 版合照"></div></header><main>
 <p><a href="./cloud.html">← 返回雲端訂單管家</a> · <a href="./cloud.html?view=review">前往共同審核</a></p>
 <div class="warn">⚠️ 長截圖會先切成多個區段並放大文字辨識，但 OCR 仍可能漏字或錯配訊息。OCR 只能協助辨識文字，無法保證理解追加、改期、取消及加料。請依客人與取餐日期整單核對所有品項、數量、價格與客製備註。原始截圖會放在僅管理者可讀的私密儲存空間，審核者能查看。</div>
 <div class="card" id="access"><b>登入狀態確認中…</b></div>
 <div id="content" class="hidden">
 <div class="card"><h2>① 選擇 LINE 截圖</h2><input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp"><button id="scanBtn" onclick="scanImages()">辨識截圖</button><div id="scanMsg" class="status"></div><div id="thumbnails"></div></div>
-<div class="card"><h2>日期表格截圖</h2><p class="hint">適用「品項、備註、日期」格線表。每張表填一位客人，圖片請裁至表格外框。</p><input type="file" id="gridImage" accept="image/png,image/jpeg,image/webp" onchange="gridFile=null;document.getElementById('gridEditor').hidden=true"><button type="button" id="gridScan" onclick="scanOrderGrid()">辨識日期表格</button><p id="gridStatus" role="status"></p><div id="gridEditor" hidden><img id="gridPreview" style="max-width:100%" alt="原始訂單表格"><label>客人名稱<input id="gridCustomer"></label><div style="overflow-x:auto"><table id="gridCells"></table></div><p class="hint">空格不計單。「記事本登記」請先核對是否已登記。</p><button onclick="createGridCandidates()">從表格產生候選單</button></div></div>
+<div class="card"><h2>日期表格截圖｜逐列核對</h2><p class="hint">適用「品項、備註、日期」格線表。每張表填一位客人，圖片請裁至表格外框。</p><input type="file" id="gridImage" accept="image/png,image/jpeg,image/webp" onchange="resetGridFile()"><button type="button" id="gridScan" onclick="scanOrderGrid()">辨識日期表格</button><p id="gridStatus" role="status"></p><div id="gridEditor" hidden><img id="gridPreview" style="max-width:100%" alt="原始訂單表格"><label>客人名稱<input id="gridCustomer"></label><datalist id="gridMenu"></datalist><table id="gridCells"></table><p class="hint">空格不計單。「記事本登記」請先核對是否已登記。</p><button onclick="createGridCandidates()">從表格產生候選單</button></div></div>
 <div class="card"><h2>② 核對原始文字</h2><p class="hint">更推薦直接匯入 LINE 匯出的聊天紀錄 TXT，可保留原本的發言人與時間；若只有照片，仍可用上方 OCR。</p><label>LINE 聊天紀錄 TXT（可選）<input type="file" id="chatTxt" accept=".txt,text/plain"></label><div class="cols"><label>訊息起始日期<input id="txtFrom" type="date"></label><label>訊息起始時間<input id="txtFromTime" type="time" value="00:00" step="60"></label><label>訊息結束日期<input id="txtTo" type="date"></label><label>訊息結束時間<input id="txtToTime" type="time" value="23:59" step="60"></label></div><p class="hint">依 LINE 訊息「發送日期＋時間」篩選，非取餐日期。起迄時間都包含在內，適合分批補讀新訂單；重複訊息送審時仍會嘗試排除。</p><button class="alt" onclick="importChatTxt()">讀取 TXT 原始訊息</button><p class="hint">可貼上 LINE 匯出的文字，也可直接改正 OCR 內容。識別結果還不是正式訂單。</p><textarea rows="9" id="rawText" placeholder="可先選擇截圖辨識，或貼上 LINE 原始對話"></textarea><label>預設取餐日期（無法辨識時用）<input type="date" id="defaultDate"></label><button onclick="extractCandidates()">從文字產生候選單</button> <button class="alt" onclick="addCandidate()">手動新增一筆候選</button></div>
 <div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
 </div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261213-multiline"></script><script src="./line-txt-v3.js?v=20261213-multiline"></script>
 <script>
-let api=null,user=null,menu=[],existing=[],proposals=[],selectedFiles=[],fileHashes=[],fileTexts=[],currentSource='image';
+let api=null,user=null,menu=[],existing=[],proposals=[],selectedFiles=[],fileHashes=[],fileTexts=[],currentSource='image',gridSourceText='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>v==null?'未定價':'$'+Number(v).toFixed(0);
@@ -201,6 +224,10 @@ async function createCandidateMenu(i,button){
 function newCandidate(data={}){return {check:false,customer:'',date:$('defaultDate').value,item:'',qty:1,price:'',total:'',notes:'',mode:'add',target:'',sourceIndex:0,line:0,...data}}
 function extractCandidates(){
 const raw=$('rawText').value;if(!raw.trim()){alert('請先辨識或貼上文字');return}
+if(currentSource==='grid'&&raw===gridSourceText){
+ $('sendMsg').textContent='表格已產生候選單。若已修改表格，請用「從表格產生候選單」重新計算。';
+ return;
+}
 let parsed=[],unresolved=[],readCount=0;
 if(currentSource==='txt'){
  const from=$('txtFrom').value,to=$('txtTo').value;
@@ -380,7 +407,7 @@ location.assign('./cloud.html?view=review');
 finally{button.disabled=false}
 }
 const today=new Date();const daysAgo=new Date(today);daysAgo.setDate(daysAgo.getDate()-7);$('txtFrom').value=daysAgo.getFullYear()+'-'+String(daysAgo.getMonth()+1).padStart(2,'0')+'-'+String(daysAgo.getDate()).padStart(2,'0');$('txtTo').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');init();
-</script><script src="./order-grid.js?v=20261213-labels2"></script></body></html>
+</script><script src="./order-grid.js?v=20261213-grid4"></script></body></html>
 
 
 
