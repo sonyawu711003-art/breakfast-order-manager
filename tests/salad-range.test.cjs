@@ -52,3 +52,18 @@ test('choice of day, cancellation or combined total cannot create four new order
   assert.ok(parse(s).filter(p=>p.mode==='add').length<4,s);
  }
 });
+test('load an exported TXT through file input, preserve notes and show all days after each import',async()=>{
+ const {get,ctx,run}=setup();
+ get('txtFrom').value=get('txtTo').value='2026-12-14';
+ for(const body of [message,message+'\u200b',message+'🙏',message.replace('舒肥','舒\n肥'),message.replace('醬)','醬\n)'),message.replace('~','∼'),message.replace('18','18\u200e'),message.replace('沙拉醬','沙\n拉醬')]){
+  const raw='\uFEFF一, 12/14/2026\r\n下午04:15\t測試客人\t"'+body+'"\r\n下午04:16\tSonya\t收到，謝謝';
+  get('chatTxt').files=[{name:'sample.txt',size:raw.length,text:async()=>raw}];
+  await ctx.importChatTxt();ctx.extractCandidates();
+  const rows=JSON.parse(run('JSON.stringify(proposals)'));
+  assert.deepEqual(rows.map(p=>p.date),days,body);
+  assert.ok(rows.every(p=>p.notes===body&&p.item==='任一雞肉沙拉'&&p.qty===1&&!p.check));
+  assert.equal(rows.reduce((n,p)=>n+p.qty*p.price,0),600);
+  assert.match(get('txtReport').textContent,/12\/15、12\/16、12\/17、12\/18/);
+  assert.equal((get('candidates').innerHTML.match(/class="candidate order-group"/g)||[]).length,4);
+ }
+});

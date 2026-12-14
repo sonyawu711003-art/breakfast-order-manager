@@ -20,9 +20,9 @@ function messageTime24(raw){
 function parseMessages(text){
  let day='',current=null;const messages=[];
  function flush(){if(current){current.body=current.parts.join('\n').replace(/^"|"$/g,'').trim();delete current.parts;if(current.body)messages.push(current);current=null}}
- const lines=String(text).replace(/^\uFEFF/,'').split(/\r?\n/);
+ const lines=String(text).replace(/^\uFEFF/,'').split(/\r\n?|\n/);
  for(let i=0;i<lines.length;i++){
-  const l=lines[i],match=l.trim().match(dateHeader);
+  const l=lines[i],match=canon(l).match(dateHeader);
   if(match){flush();day=iso(+match[3],+match[1],+match[2]);continue}
   const cells=l.split('\t');
   if(cells.length>=3&&clock.test(cells[0].trim())){
@@ -74,7 +74,8 @@ function candidates(text,opts){
   const quantityOnly=/^(?:加|[+×])\s*\d+\s*(?:個|份|組|盒)?$/.test(raw);
   if(!quantityOnly&&!orderSignal.test(raw)&&!names.some(n=>raw.includes(n)))continue;
   if(/^(?:謝謝|感謝|好|有|沒事)/.test(raw)&&!names.some(n=>raw.includes(n)))continue;
-  const lines=orderLines(raw.split(/\n/).map(canon).filter(Boolean),+msg.posted.slice(0,4));
+  const range=window.BreakfastLineParser.wrappedRange?.(raw,{customer:msg.sender,year:+msg.posted.slice(0,4),menu:names});
+  const lines=range?[raw]:orderLines(raw.split(/\n/).map(canon).filter(Boolean),+msg.posted.slice(0,4));
   // A date-only range and its product are often on consecutive LINE lines.
   // Keep them together so a message sent on 11/20 for 11/24–11/26
   // cannot silently become an 11/20 pickup order.
@@ -94,7 +95,7 @@ function candidates(text,opts){
    else if(/今天|今早|今日/.test(line)&&!/\d{1,2}\s*\/\s*\d{1,2}/.test(line))current=msg.posted;
    const ds=window.BreakfastLineParser.dates(line,yy);
    if(ds.length===1)current=ds[0].date;
-   let found=window.BreakfastLineParser.parseLine(line,{customer:msg.sender,year:yy,menu:names,defaultDate:current,sourceIndex:0,lineNo:msg.line*100+j});
+   let found=range||window.BreakfastLineParser.parseLine(line,{customer:msg.sender,year:yy,menu:names,defaultDate:current,sourceIndex:0,lineNo:msg.line*100+j});
    const burger=line.match(/(小漢堡-[^\s，,+×*]+)$/);
    if(burger&&ds.length===1){
     found=[{customer:msg.sender,date:ds[0].date,item:burger[1],qty:1,mode:'add',sourceIndex:0,reviewRequired:true,reason:'分行小漢堡口味，請核對正式品名'}];
@@ -115,6 +116,6 @@ function candidates(text,opts){
  }
  return {messagesRead:messages.length,candidates:results,unresolved}
 }
-window.BreakfastLineTxt={parseMessages,candidates,messageTime24};
+window.BreakfastLineTxt={parseMessages,candidates,messageTime24,version:'TXT 12.14 B'};
 })();
 

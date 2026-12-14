@@ -15,12 +15,12 @@ const catalog=[
 '巧克力阿華田','薑越莓玫瑰紅寶石','碳金流沙','流金碳沙','流金鹹沙',
 '抹茶開心果','原味明太子','紅茶','咖啡','沙拉'
 ].filter((x,i,a)=>a.indexOf(x)===i).sort((a,b)=>b.length-a.length);
-function normal(s){return String(s||'').normalize('NFKC').replace(/[＊✕✖]/g,'×').replace(/[＋]/g,'+').replace(/[，、]/g,'，').replace(/[ \t]+/g,' ').trim();}
+function normal(s){return String(s||'').normalize('NFKC').replace(/[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFE0E\uFE0F\uFEFF]/g,'').replace(/[∼˜﹏]/g,'~').replace(/[＊✕✖]/g,'×').replace(/[＋]/g,'+').replace(/[，、]/g,'，').replace(/[ \t]+/g,' ').trim();}
 function canon(s){return normal(s).replace(/(?:蔓越梅|蔓越苺|曼越梅|曼越莓|薑越莓)/g,'蔓越莓').replace(/流金碳沙|流金碳砂|流金鹹沙|碳金流砂/g,'碳金流沙')}
 function dates(s,year){const out=[];for(const m of String(s).matchAll(dateRE)){const y=(m[0].match(/20\d{2}/)||[])[0]||String(year);const month=+m[1],day=+m[2];const d=new Date(+y,month-1,day);if(month<1||month>12||day<1||d.getMonth()!==month-1)continue;out.push({start:m.index,end:m.index+m[0].length,date:y+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0')})}return out}
 // Preserve offsets so dates and quantities still refer to the original message.
 function itemText(s){
- return s.replace(/(?:不用|不要|不加|不附|不放|免|去掉|不需)(?:要)?\s*沙拉醬/g, m=>' '.repeat(m.length));
+ return s.replace(/(?:不用|不要|不加|不附|不放|免|去掉|不需)(?:要)?\s*沙\s*拉\s*醬/g, m=>' '.repeat(m.length));
 }
 function itemMatches(s,extra){s=itemText(s);const names=[...new Set([...catalog,...(extra||[])])].filter(Boolean).sort((a,b)=>b.length-a.length);const hits=[];for(let i=0;i<s.length;i++){const name=names.find(n=>s.startsWith(n,i));if(!name)continue;hits.push({item:name,start:i,end:i+name.length});i+=name.length-1}return hits}
 function qtyAfter(fragment){const m=fragment.match(/^\s*(?:[=×xX*+]\s*(\d{1,2})|(\d{1,2})\s*(?:個|顆|份|杯|組)?(?=\s*(?:[，,、+]|$|謝謝|不加|不要|加蛋|加厚蛋)))/);return m?Number(m[1]||m[2]):1}
@@ -91,7 +91,8 @@ function dateRangeEach(s,ctx){
  if(!match)return null;
  const year=Number(match[1]||ctx.year),month=Number(match[2]),day=Number(match[3]);
  const endYear=Number(match[4]||year),endMonth=Number(match[5]||month),endDay=Number(match[6]);
- let request=match[7].trim().replace(/^[，,、:：]/,'').trim();
+ let request=match[7].trim().replace(/^[，,、:：]/,'').trim()
+  .replace(/(?:[!！。\s，,~]|🙏[🏻-🏿]?|😊|❤️?|🥰|\((?:感謝|謝謝|拜託)\)|謝謝(?:你|您|妳)?|感謝(?:你|您|妳)?)+$/u,'').trim();
  // A bounded date range with a single known product defaults to one per day.
  // A date choice, total quantity or exception must never be multiplied.
  if(/任一天|任選一天|其中一天|擇一|隨便一天|任一日|其中一日|任選一日|合計|總共|共計|排除|除了|取消|退訂|改成|改期|改為|更改|換成|修改/.test(s))return null;
@@ -124,7 +125,7 @@ function dateRangeEach(s,ctx){
   const pickup=new Date(from.getTime()+i*86400000).toISOString().slice(0,10);
   out.push({customer:ctx.customer||'',date:pickup,item:request,qty,
    notes:s,mode:'add',reviewRequired:true,
-   reason:'日期區間每天各 '+qty+' 份，請確認正式菜單品項及取餐日',
+   rangeDays:1+(to-from)/86400000,reason:'日期區間每天各 '+qty+' 份，請確認正式菜單品項及取餐日',
    sourceIndex:ctx.sourceIndex??0,line:(ctx.lineNo??0)*100+i});
  }
  return out;
@@ -228,7 +229,13 @@ const d=dates(s,year);if(d.length)date=d[d.length-1].date;
 out.push(...parseLine(s,{year,menu,customer,sourceIndex,defaultDate:date,lineNo}));
 }
 return out}
-window.BreakfastLineParser={parse,parseLine,dates,joinWrappedItemLists};
+// TXT exports can wrap at any character, even inside the date or dressing note.
+function wrappedRange(text,ctx){
+ const compact=canon(text).replace(/\s+/g,'');
+ if(!/^(?:請幫我訂|預訂|我要訂|訂)?(?:20\d{2}[\/.年-])?\d{1,2}[\/.月-]\d{1,2}日?[-~～〜–—至到]/.test(compact))return null;
+ return dateRangeEach(compact,ctx);
+}
+window.BreakfastLineParser={parse,parseLine,dates,joinWrappedItemLists,wrappedRange};
 })();
 
 
