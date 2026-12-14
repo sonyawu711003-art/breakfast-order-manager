@@ -28,7 +28,7 @@
  #candidates .order-line>.cols {grid-template-columns:100%}
 }
 </style><link rel="stylesheet" href="./capture-theme.css?v=20261109-validation1"></head><body>
-<header><div class="capture-brand"><div><h1>📸 吃早餐｜LINE 訂單匯入</h1><small id="txtVersion">TXT 12.14 B</small><br><small>🥯 雙管理者共用待審核｜確認後才會更新正式訂單</small></div><img src="./assets/admin-duo-q.svg" width="78" height="62" alt="A 女管理者與 B 男管理者 Q 版合照"></div></header><main>
+<header><div class="capture-brand"><div><h1>📸 吃早餐｜LINE 訂單匯入</h1><small id="txtVersion">TXT 12.14 C</small><br><small>🥯 雙管理者共用待審核｜確認後才會更新正式訂單</small></div><img src="./assets/admin-duo-q.svg" width="78" height="62" alt="A 女管理者與 B 男管理者 Q 版合照"></div></header><main>
 <p><a href="./cloud.html">← 返回雲端訂單管家</a> · <a href="./cloud.html?view=review">前往共同審核</a></p>
 <div class="warn">⚠️ 長截圖會先切成多個區段並放大文字辨識，但 OCR 仍可能漏字或錯配訊息。OCR 只能協助辨識文字，無法保證理解追加、改期、取消及加料。請依客人與取餐日期整單核對所有品項、數量、價格與客製備註。原始截圖會放在僅管理者可讀的私密儲存空間，審核者能查看。</div>
 <div class="card" id="access"><b>登入狀態確認中…</b></div>
@@ -36,9 +36,9 @@
 <div class="card"><h2>① 選擇 LINE 截圖</h2><input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp"><button id="scanBtn" onclick="scanImages()">辨識截圖</button><div id="scanMsg" class="status"></div><div id="thumbnails"></div></div>
 <div class="card"><h2>日期表格截圖｜逐列核對</h2><p class="hint">適用「品項、備註、日期」格線表。每張表填一位客人，圖片請裁至表格外框。</p><input type="file" id="gridImage" accept="image/png,image/jpeg,image/webp" onchange="resetGridFile()"><button type="button" id="gridScan" onclick="scanOrderGrid()">辨識日期表格</button><p id="gridStatus" role="status"></p><div id="gridEditor" hidden><img id="gridPreview" style="max-width:100%" alt="原始訂單表格"><label>客人名稱<input id="gridCustomer"></label><datalist id="gridMenu"></datalist><table id="gridCells"></table><p class="hint">空格不計單。「記事本登記」請先核對是否已登記。</p><button type="button" onclick="createGridCandidates()">從表格產生候選單</button><p id="gridResult" role="status" aria-live="polite"></p></div></div>
 <div class="card"><h2>② 核對原始文字</h2><p class="hint">更推薦直接匯入 LINE 匯出的聊天紀錄 TXT，可保留原本的發言人與時間；若只有照片，仍可用上方 OCR。</p><label>LINE 聊天紀錄 TXT（可選）<input type="file" id="chatTxt" accept=".txt,text/plain"></label><div class="cols"><label>訊息起始日期<input id="txtFrom" type="date"></label><label>訊息起始時間<input id="txtFromTime" type="time" value="00:00" step="60"></label><label>訊息結束日期<input id="txtTo" type="date"></label><label>訊息結束時間<input id="txtToTime" type="time" value="23:59" step="60"></label></div><p class="hint">依 LINE 訊息「發送日期＋時間」篩選，非取餐日期。起迄時間都包含在內，適合分批補讀新訂單；重複訊息送審時仍會嘗試排除。</p><button class="alt" onclick="importChatTxt()">讀取 TXT 原始訊息</button><p id="txtLoaded" role="status"></p><p class="hint">可貼上 LINE 匯出的文字，也可直接改正 OCR 內容。識別結果還不是正式訂單。</p><textarea rows="9" id="rawText" placeholder="可先選擇截圖辨識，或貼上 LINE 原始對話"></textarea><label>預設取餐日期（無法辨識時用）<input type="date" id="defaultDate"></label><button onclick="extractCandidates()">從文字產生候選單</button> <button class="alt" onclick="addCandidate()">手動新增一筆候選</button></div>
-<div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="txtReport" hidden role="status" tabindex="-1"></div><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="gridSummary" role="status" tabindex="-1" hidden></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
+<div class="card"><h2>③ 依客人＋取餐日整單確認</h2><p class="hint">客人可使用簡稱（例如「阿華田」），系統會對照正式菜單；「芋頭」可能指貝果或甜點，需先選正確品項。✅ <strong>品項小計＝數量 × 單價，系統自動計算</strong>，只有特殊折扣或組合優惠才需展開「特別總額」手動修改。</p><div id="txtReport" hidden role="status" tabindex="-1"></div><div id="rangeControls" hidden></div><div id="candidateValidation" class="card hidden" role="status" aria-live="polite"></div><div id="gridSummary" role="status" tabindex="-1" hidden></div><div id="candidates"></div><button class="alt" type="button" onclick="showCandidateIssues(false)">🔎 檢查候選單缺漏</button> <button id="send" onclick="sendToCloud()">送出勾選的候選單至共同審核</button><p id="sendMsg" class="status"></p></div>
 </div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261214-txtB"></script><script src="./line-txt-v3.js?v=20261214-txtB"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="./cloud-config.js"></script><script src="./line-parser-v2.js?v=20261214-txtC"></script><script src="./line-txt-v3.js?v=20261214-txtC"></script>
 <script>
 let api=null,user=null,menu=[],existing=[],proposals=[],selectedFiles=[],fileHashes=[],fileTexts=[],currentSource='image',gridSourceText='',txtNeedsParse=false;
 const $=id=>document.getElementById(id);
@@ -47,6 +47,8 @@ const money=v=>v==null?'未定價':'$'+Number(v).toFixed(0);
 const categories=['巧克力藍莓乳酪','南瓜焦糖乳酪','鐵觀音桂圓','松露鹽之花','蜂蜜燕麥','起司三重奏','原味明太子','大甲芋頭','南瓜焦糖','巧克力藍莓','三明治','帕瑪森','布里歐','漢堡','吐司','沙拉','紅茶','咖啡','奶茶','貝果'];
 /* 對照正式菜單：短名稱、別名只在唯一匹配時帶入售價。 */
 const itemAliases={
+ '海味鮮蝦小漢堡':['小漢堡-海味鮮蝦'],
+ '沙拉':['生菜沙拉'],
  '手工布里歐小漢堡-煙燻手拋牛肉排':['小漢堡-煙燻手拋牛肉排'],
  '碳金流沙乳酪貝果':['碳金流沙','炭金流沙'],
  '絲絨藍莓乳酪貝果':['絲絨藍莓'],
@@ -113,7 +115,7 @@ function normalizeCandidateItem(p){
   p.price='';p.flag=true;p.reason=p.catalogHint;
  }
 }
-function recognitionNames(){return [...new Set([...menu.map(m=>m.name),...Object.values(itemAliases).flat(),'芋頭','明太子貝果','明太子'])]}
+function recognitionNames(){return [...new Set([...menu.map(m=>m.name),...Object.values(itemAliases).flat(),'芋頭','明太子貝果','明太子','藍莓'])]}
 function localDate(v){const m=String(v).match(/(?:(20\d{2})[\/.-])?(\d{1,2})[\/.-](\d{1,2})/);if(!m)return null;const y=m[1]||new Date().getFullYear();const d=y+'-'+String(+m[2]).padStart(2,'0')+'-'+String(+m[3]).padStart(2,'0');return Number(m[2])<=12&&Number(m[3])<=31?d:null}
 async function init(){const cfg=window.BREAKFAST_CLOUD||{};
 if(!window.supabase?.createClient||!cfg.url||!cfg.publishableKey){$('access').textContent='雲端設定尚未完成';return}
@@ -177,6 +179,7 @@ async function importChatTxt(){
  if($('chatTxt').files[0]!==f)return;
  currentSource='txt';txtNeedsParse=true;
  $('txtReport').hidden=true;
+ $('rangeControls').hidden=true;
  if(proposals.length)$('sendMsg').textContent='目前仍是上一批候選單，請從文字重新產生候選單。';
  $('txtLoaded').textContent='已讀取 '+f.name+'。請核對發送時間，再按「從文字產生候選單」更新下方清單。';
  if(t.includes('\ufffd')){$('scanMsg').textContent='文字檔可能不是 UTF-8 編碼，請先檢查中文是否正常顯示。'}
@@ -233,6 +236,48 @@ async function createCandidateMenu(i,button){
  finally{button.disabled=false}
 }
 function newCandidate(data={}){return {check:false,customer:'',date:$('defaultDate').value,item:'',qty:1,price:'',total:'',notes:'',mode:'add',target:'',sourceIndex:0,line:0,...data}}
+function sameOrder(p){
+ if(p.mode!=='add'||!p.date||!p.item)return false;
+ const names=p.catalogStatus==='ambiguous'?catalogCandidates(p.item).map(m=>m.name):[p.item];
+ return existing.some(o=>o.pickup_date===p.date&&o.customer.trim()===p.customer.trim()&&names.includes(o.item)&&Number(o.quantity)===p.qty);
+}
+function drawRangeControls(){
+ const controls=$('rangeControls');
+ controls.hidden=true;
+ if(currentSource!=='txt'||txtNeedsParse)return;
+ const groups=new Map();
+ for(const p of proposals){
+  if(!p.rangeKey)continue;
+  if(!groups.has(p.rangeKey))groups.set(p.rangeKey,[]);
+  groups.get(p.rangeKey).push(p);
+ }
+ const cards=[];
+ for(const [key,rows] of groups){
+  if(!rows.some(p=>p.followUp)||!/^\d+-\d+$/.test(key))continue;
+  const options=menu.filter(m=>m.active!==false&&['任一雞肉沙拉','花草檸檬雞沙拉'].includes(m.name));
+  const first=rows[0];
+  const buttons=options.map(m=>'<button type="button" class="alt" data-range="'+key+'" data-menu="'+esc(m.name)+'">全期選用'+esc(m.name)+'（每份 '+money(catalogPrice(m))+'）</button>').join(' ');
+  cards.push('<section class="card"><strong>'+esc(first.customer)+'｜核對改餐</strong><p class="hint">只調整下方候選單，保留原文和客製要求。部分日期改餐請逐筆選擇。</p>'+buttons+
+   rows.map(p=>'<p>'+esc(p.date.slice(5))+'　'+esc(p.item)+' ×'+p.qty+'　'+(sameOrder(p)?'已有相符訂單':'<button type="button" class="alt" data-jump="'+proposals.indexOf(p)+'">查看</button>')+'</p>').join('')+'</section>');
+ }
+ controls.innerHTML=cards.join('');controls.hidden=!cards.length;
+ controls.querySelectorAll('[data-range]').forEach(btn=>btn.onclick=()=>{
+  const rows=groups.get(btn.dataset.range);
+  if(!rows||rows.some(p=>p.customer!==rows[0].customer||p.mode!=='add'||sameOrder(p))){
+   alert('客人或訂單狀態有變動，請逐筆核對。');return;
+  }
+  const name=btn.dataset.menu;
+  if(!confirm('將 '+rows[0].customer+' 的 '+rows.map(p=>p.date.slice(5)).join('、')+' 候選單改為「'+name+'」並重新計價？'))return;
+  for(const p of rows){
+   p.item=name;p.total='';p.check=false;
+   normalizeCandidateItem(p);
+   p.notes='本日餐點：'+(name==='任一雞肉沙拉'?'舒肥雞沙拉':name)+'\n'+p.notes.replace(/^本日餐點：[^\n]*\n/,'');
+   p.reason='已選取餐點，請確認日期及客製要求';
+  }
+  drawCandidates();
+ });
+ controls.querySelectorAll('[data-jump]').forEach(btn=>btn.onclick=()=>$('candidates').querySelector('[data-i="'+btn.dataset.jump+'"][data-k="item"]')?.scrollIntoView({block:'center'}));
+}
 function reportRanges(parsed,unresolved){
  const report=$('txtReport');
  const groups=new Map();
@@ -243,16 +288,18 @@ function reportRanges(parsed,unresolved){
   groups.get(key).push(p);
  }
  const lines=[];
+ const matched=proposals.filter(sameOrder).length;
+ if(matched)lines.push('匯入時有 '+matched+' 筆的客人、日期、品項或口味候選及數量與正式單相符，請勿重複送審。');
  for(const rows of groups.values()){
   const first=rows[0];
   const dates=rows.map(p=>p.date.slice(5).replace('-','/'));
   const total=rows.reduce((sum,p)=>sum+p.qty,0);
   const name=resolveItem(first.item).record?.name||first.item;
-  lines.push(first.customer+'｜'+first.item+(name!==first.item?'（菜單：'+name+'）':'')+'，每天 '+first.qty+' 份，共 '+total+' 份\n'+dates.join('、')+'\n原文：'+first.notes);
+  lines.push(first.customer+'｜'+first.item+(name!==first.item?'（菜單：'+name+'）':'')+'，每天 '+first.qty+' 份，共 '+total+' 份\n'+dates.join('、')+'\n原文：'+first.notes+(first.followUp?'\n⚠️ 請核對改餐日期\n'+first.followUp:''));
  }
  const needsCheck=[...parsed.filter(p=>!p.date),...unresolved].filter(p=>/\d\s*[-~～〜至到]\s*\d/.test(p.notes||p.body||''));
  for(const p of needsCheck)lines.push('日期待確認｜'+(p.customer||p.sender)+'｜'+(p.notes||p.body));
- report.textContent=lines.length?'區間訂單核對\n'+lines.join('\n\n'):'';
+ report.textContent=lines.length?'區間訂單核對（匯入原文）\n'+lines.join('\n\n'):'';
  report.hidden=!lines.length;
  if(lines.length)report.scrollIntoView?.({block:'start'});
 }
@@ -265,7 +312,7 @@ if(currentSource==='grid'&&raw===gridSourceText){
 }
 let parsed=[],unresolved=[],readCount=0;
 if(currentSource==='txt'){
- if(window.BreakfastLineTxt?.version!=='TXT 12.14 B'||!window.BreakfastLineParser?.wrappedRange){
+ if(window.BreakfastLineTxt?.version!=='TXT 12.14 C'||!window.BreakfastLineParser?.wrappedRange){
   alert('TXT 程式版本不一致，請重新整理此頁再匯入。');return;
  }
  const from=$('txtFrom').value,to=$('txtTo').value;
@@ -276,12 +323,13 @@ if(currentSource==='txt'){
  const r=window.BreakfastLineTxt.candidates(raw,{fromDateTime,toDateTime,menu:recognitionNames()});
  parsed=r.candidates;unresolved=r.unresolved;readCount=r.messagesRead;
 }else parsed=window.BreakfastLineParser.parse(raw,{year:new Date().getFullYear(),defaultDate:$('defaultDate').value,menu:recognitionNames()});
-proposals=parsed.map(p=>{const candidate=newCandidate({customer:p.customer,date:p.date,item:p.item,qty:p.qty,price:'',notes:p.notes,mode:p.mode,sourceIndex:p.sourceIndex||0,line:p.line,flag:p.reviewRequired,baseFlag:p.reviewRequired,reason:p.reason,sourceMessageDate:p.messageDate||'',sourceMessageTime:p.messageTime||''});normalizeCandidateItem(candidate);return candidate});
+proposals=parsed.map(p=>{const candidate=newCandidate({customer:p.customer,date:p.date,item:p.item,qty:p.qty,price:'',notes:p.notes,mode:p.mode,sourceIndex:p.sourceIndex||0,line:p.line,flag:p.reviewRequired,baseFlag:p.reviewRequired,reason:p.reason,sourceMessageDate:p.messageDate||'',sourceMessageTime:p.messageTime||'',rangeKey:p.rangeDays?p.sourceLine+'-'+Math.floor(p.line/1000):'',followUp:p.followUp||''});normalizeCandidateItem(candidate);return candidate});
 unresolved.forEach(p=>proposals.push(newCandidate({customer:p.sender,date:'',notes:p.body,flag:true,reason:p.reason,mode:/取消|改|換/.test(p.body)?'edit':'add',line:p.line*1000,sourceMessageDate:p.posted,sourceMessageTime:p.time})));
 if(!proposals.length)proposals=[newCandidate({notes:currentSource==='txt'?'選定日期範圍內沒有辨識出候選訂單':raw.slice(0,500),flag:true,reason:'無法可靠判讀，請手動建立候選訂單',line:100000})];
 drawCandidates();
 if(currentSource==='txt'){
  txtNeedsParse=false;
+ drawRangeControls();
  $('txtLoaded').textContent='已產生 '+parsed.length+' 筆候選單，另有 '+unresolved.length+' 則待核對。';
  reportRanges(parsed,unresolved);
 }
@@ -299,6 +347,7 @@ function groupCandidateIndices(){
 }
 function candidateAmount(p){return p.total!==''?Number(p.total):p.price!==''?Number(p.price)*Number(p.qty):null}
 function drawCandidates(){
+ drawRangeControls();
  if(currentSource!=='txt')$('txtReport').hidden=true;
  $('gridSummary').hidden=true;
  const groups=groupCandidateIndices();
@@ -313,6 +362,7 @@ function drawCandidates(){
     '<div class="cols"><label>整單客人<input data-group-name="'+g+'" value="'+esc(first.customer)+'"></label><label>整單取餐日<input type="date" data-group-date="'+g+'" value="'+esc(first.date)+'"></label></div>'+
     '<div class="hint">本單品項明細：</div>'+
     ids.map(i=>{const p=proposals[i];return '<div class="order-line"><div class="row"><label><input type="checkbox" data-i="'+i+'" data-k="check" style="width:auto;display:inline" '+(p.check?'checked':'')+'> 品項 '+(ids.indexOf(i)+1)+'</label><button class="alt" data-remove="'+i+'">移除品項</button></div>'+
+      (currentSource==='txt'&&sameOrder(p)?'<p class="hint">已有相符的正式單，請先核對。</p>':'')+
       '<div class="cols"><label>品名<input list="menuAutocomplete" autocomplete="off" data-i="'+i+'" data-k="item" value="'+esc(p.item)+'"></label><label>數量<input type="number" min="1" max="999" data-i="'+i+'" data-k="qty" value="'+p.qty+'"></label>'+
       '<label>單價<input type="number" min="0" step=".01" data-i="'+i+'" data-k="price" value="'+esc(p.price)+'"></label><div><label>品項小計（自動計算）</label><div class="auto-subtotal" data-i="'+i+'" data-subtotal="true">'+(candidateAmount(p)===null?'⚠️ 單價待確認':money(candidateAmount(p)))+'</div></div></div>'+
       '<p class="hint" style="margin:7px 0;color:'+(p.catalogStatus==='matched'?'#6c7751':'#b25b2d')+'">'+(p.catalogHint?'📋 '+esc(p.catalogHint):'')+'</p>'+ 

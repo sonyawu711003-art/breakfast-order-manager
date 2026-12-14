@@ -59,7 +59,7 @@ function candidates(text,opts){
  const from=opts.from||'',to=opts.to||'',fromDateTime=opts.fromDateTime||'',toDateTime=opts.toDateTime||'',names=opts.menu||[];
  const messages=parseMessages(text),results=[],unresolved=[];
  const staff=new Set((opts.staff||['Sonya','老公']).map(canon));
- for(const msg of messages){
+ for(const [messageIndex,msg] of messages.entries()){
   if(!msg.posted||(from&&msg.posted<from)||(to&&msg.posted>to))continue;
   const sentTime=messageTime24(msg.time),sentAt=sentTime?msg.posted+'T'+sentTime:null;
   // A time-window must never silently include messages whose times are unreadable.
@@ -109,6 +109,26 @@ function candidates(text,opts){
     extracted.push(x);
    }
   }
+  // Surface a nearby substitution conversation without assigning an unspoken date.
+  if(extracted.some(p=>p.rangeDays&&p.item==='舒肥雞沙拉')){
+   const minute=m=>{const t=messageTime24(m.time);return t?Number(t.slice(0,2))*60+Number(t.slice(3)):NaN};
+   let offer;
+   for(const next of messages.slice(messageIndex+1,messageIndex+9)){
+    const gap=minute(next)-minute(msg);
+    if(next.posted!==msg.posted||!Number.isFinite(gap)||gap<0||gap>10)break;
+    if(toDateTime&&next.posted+'T'+messageTime24(next.time)>toDateTime)break;
+    if(staff.has(canon(next.sender))&&/舒肥雞.*(?:改|換).*檸檬雞/.test(next.body))offer=next;
+    if(offer&&next.sender===msg.sender){
+     if(/^(?:沒問題|好[的喔哦啊]?|可以|OK)/i.test(canon(next.body))){
+      for(const row of extracted.filter(p=>p.rangeDays&&p.item==='舒肥雞沙拉')){
+       row.followUp=offer.time+' 店家：'+offer.body+'\n'+next.time+' 客人：'+next.body;
+       row.reason='後續提到改檸檬雞，請確認適用日期。';
+      }
+     }
+     break;
+    }
+   }
+  }
   if(extracted.length)results.push(...extracted);
   else if(quantityOnly||orderSignal.test(raw)||changeSignal.test(raw)){
    unresolved.push({sender:msg.sender,posted:msg.posted,time:msg.time,line:msg.line,body:raw,reason:'無法可靠判讀，需人工核對原始對話'});
@@ -116,6 +136,6 @@ function candidates(text,opts){
  }
  return {messagesRead:messages.length,candidates:results,unresolved}
 }
-window.BreakfastLineTxt={parseMessages,candidates,messageTime24,version:'TXT 12.14 B'};
+window.BreakfastLineTxt={parseMessages,candidates,messageTime24,version:'TXT 12.14 C'};
 })();
 

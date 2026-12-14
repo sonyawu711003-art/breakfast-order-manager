@@ -67,3 +67,24 @@ test('load an exported TXT through file input, preserve notes and show all days 
   assert.equal((get('candidates').innerHTML.match(/class="candidate order-group"/g)||[]).length,4);
  }
 });
+test('TXT attaches a nearby change conversation to the sender, without changing other orders',()=>{
+ const {ctx,get,run}=setup();
+ get('txtFrom').value=get('txtTo').value='2026-12-14';
+ get('rawText').value=['一, 12/14/2026','下午02:10\t甲\t12/15～12/18 舒肥雞沙拉（不用沙拉醬）','下午02:10\t乙\t12/15-12/16 生菜沙拉各一','下午02:11\t老公\t舒肥雞還沒到貨，是否可改檸檬雞呢😅','下午02:12\t甲\t沒問題 沒問題~~~','下午03:37\t丙\t"12/17 南瓜1','12/18 藍莓1"'].join('\r\n');
+ run("currentSource='txt';menu.push({name:'絲絨藍莓乳酪貝果'},{name:'巧克力藍莓乳酪貝果'})");
+ const button={dataset:{menu:'花草檸檬雞沙拉'}};
+ get('rangeControls').querySelectorAll=sel=>sel==='[data-range]'?[button]:[];
+ ctx.extractCandidates();
+ const ps=run('proposals');
+ assert.equal(ps.length,8);
+ assert.equal(ps.filter(p=>p.followUp).length,4);
+ assert.equal(ps.filter(p=>p.item==='沙拉'&&p.customer==='乙').length,2);
+ assert.equal(ps[7].item,'藍莓');assert.equal(ps[7].catalogStatus,'ambiguous');
+ assert.match(get('txtReport').textContent,/沒問題/);
+ button.dataset.range=ps[0].rangeKey;
+ ctx.confirm=()=>true;button.onclick();
+ assert.equal(ps.filter(p=>p.item==='花草檸檬雞沙拉'&&p.price===130&&p.notes.includes('不用沙拉醬')&&!p.check).length,4);
+ assert.equal(ps[4].item,'沙拉');
+ get('txtToTime').value='14:11';ctx.extractCandidates();
+ assert.equal(run('proposals.some(p=>p.followUp)'),false);
+});
