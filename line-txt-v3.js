@@ -78,7 +78,7 @@ function candidates(text,opts){
   // A date-only range and its product are often on consecutive LINE lines.
   // Keep them together so a message sent on 11/20 for 11/24–11/26
   // cannot silently become an 11/20 pickup order.
-  const pickupRangeOnly=/^(?:(?:20\d{2})[\/.-])?\d{1,2}\s*[\/.月-]\s*\d{1,2}\s*(?:日)?\s*[-~～至到]\s*(?:(?:20\d{2})[\/.-])?(?:\d{1,2}\s*[\/.月-]\s*)?\d{1,2}\s*(?:日)?$/;
+  const pickupRangeOnly=/^(?:(?:20\d{2})[\/.-])?\d{1,2}\s*[\/.月-]\s*\d{1,2}\s*(?:日)?\s*[-~～〜–—至到]\s*(?:(?:20\d{2})[\/.-])?(?:\d{1,2}\s*[\/.月-]\s*)?\d{1,2}\s*(?:日)?$/;
   const prepared=[];
   for(let i=0;i<lines.length;i++){
    if(pickupRangeOnly.test(lines[i])&&i+1<lines.length){

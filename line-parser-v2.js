@@ -66,6 +66,16 @@ function joinWrappedItemLists(lines,year){
  const out=[];
  for(let i=0;i<lines.length;i++){
   let line=lines[i],next=lines[i+1];
+  // Keep a wrapped product and its dressing instruction with the dated order.
+  while(next && dates(line,year).length && !next.includes('\t') && !dates(next,year).length){
+   const tail=next.trim();
+   const splitSalad=/(?:舒|舒肥|舒肥雞|舒肥雞沙|雞肉|雞肉沙)$/.test(line.trim()) &&
+     /(?:舒肥雞|雞肉)沙拉/.test(line.trim().slice(-4)+tail.slice(0,4)) &&
+     /^(?:肥雞沙拉|雞沙拉|沙拉|拉)/.test(tail);
+   const dressing=/沙拉\s*[（(]?$/.test(line.trim()) && /^[（(]?(?:不用|不要|不加|不附|不放|免|不需要)\s*沙拉醬[)）!！。\s]*$/.test(tail);
+   if(!splitSalad&&!dressing)break;
+   line=line.trimEnd()+tail;i++;next=lines[i+1];
+  }
   // OCR or a narrow LINE bubble may wrap inside a product name (明\n太子1).
   if(next&&dates(line,year).length===1&&!dates(next,year).length&&
      /\d\s*[^\d\s，,、]+$/.test(line)&&/^\s*[^\d\s，,、]+\s*\d/.test(next)&&
@@ -77,25 +87,38 @@ function joinWrappedItemLists(lines,year){
 function dateRangeEach(s,ctx){
  // A contiguous date range followed by one product and "each day" quantity.
  // Examples: 11/18~11/20生菜沙拉各一, 11/18-20沙拉每天1份.
- const match=s.match(/(?:(20\d{2})\s*[\/.年-])?(\d{1,2})\s*[\/.月-]\s*(\d{1,2})\s*(?:日)?\s*(?:[-~～至到]|(?:\s+到\s+))\s*(?:(20\d{2})\s*[\/.年-])?(?:(\d{1,2})\s*[\/.月-]\s*)?(\d{1,2})\s*(?:日)?\s*(.{1,100})$/);
+ const match=s.match(/(?:(20\d{2})\s*[\/.年-])?(\d{1,2})\s*[\/.月-]\s*(\d{1,2})\s*(?:日)?\s*(?:[-~～〜–—至到]|(?:\s+到\s+))\s*(?:(20\d{2})\s*[\/.年-])?(?:(\d{1,2})\s*[\/.月-]\s*)?(\d{1,2})\s*(?:日)?\s*(.{1,100})$/);
  if(!match)return null;
  const year=Number(match[1]||ctx.year),month=Number(match[2]),day=Number(match[3]);
  const endYear=Number(match[4]||year),endMonth=Number(match[5]||month),endDay=Number(match[6]);
  let request=match[7].trim().replace(/^[，,、:：]/,'').trim();
- // Only expand when the author explicitly asks for EACH date. Never guess for "one of these days".
- const each=request.match(/(?:各\s*(?:[一二三四五六七八九十]|\d{1,3})\s*(?:顆|個|份|杯|盒|組)?|每(?:天|日)\s*(?:各)?\s*(?:[一二三四五六七八九十]|\d{1,3})\s*(?:顆|個|份|杯|盒|組)?|每(?:天|日)\s*(?:一|1)\s*(?:顆|個|份|杯|盒|組)?)/);
- if(!each||/(?:任一天|其中一天|擇一|隨便一天)/.test(request))return null;
- const digits={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
- const qtyMatch=each[0].match(/([一二三四五六七八九十]|\d{1,3})/);
- const qty=qtyMatch?(digits[qtyMatch[1]]||Number(qtyMatch[1])):1;
- request=request.replace(each[0],'').replace(/^[\s，,、]+|[\s，,、]+$/g,'').trim();
+ // A bounded date range with a single known product defaults to one per day.
+ // A date choice, total quantity or exception must never be multiplied.
+ if(/任一天|任選一天|其中一天|擇一|隨便一天|任一日|其中一日|任選一日|合計|總共|共計|排除|除了|取消|退訂|改成|改期|改為|更改|換成|修改/.test(s))return null;
+ if(dates(s.slice(0,match.index),year).length||dates(request,year).length)return null;
+ const explicit=/各\s*(?:[一二兩三四五六七八九十]|\d)|每[天日]/.test(request);
+ request=itemText(request).replace(/(?:[，,]\s*)?(?:且他|且她|且|並且|另外|都)\s*$/,'').replace(/\(\s*\)/g,'').replace(/[，,。!！\s]*(?:感謝|謝謝)?[，,。!！~\s]*$/,'')
+  .replace(/^(?:都要訂|都要|都訂|請幫我訂|我要訂|預訂|訂)\s*/,'')
+  .replace(/^(?:每[天日]\s*(?:各)?|各)\s*([一二兩三四五六七八九十]|\d{1,3})\s*(?:顆|個|份|杯|盒|組)?\s*(.+)$/,'$2各$1')
+  .replace(/^每[天日]\s*/,'')
+  .replace(/[，,。\s]+$/,'').trim();
+ const quantity=request.match(/(?:每[天日]\s*)?(?:各\s*)?(?:[×xX*+]\s*)?([一二兩三四五六七八九十]|\d{1,3})\s*(?:顆|個|份|杯|盒|組)?$/);
+ const digits={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
+ const qty=quantity?(digits[quantity[1]]||Number(quantity[1])):1;
+ if(quantity)request=request.slice(0,quantity.index).trim();
  if(!request||qty<1||qty>50)return null;
+ const compact=request.replace(/\s+/g,'');
+ const names=[...catalog,...(ctx.menu||[]),'任一雞肉沙拉','生菜沙拉'];
+ const exact=names.find(n=>n&&n.replace(/\s+/g,'')===compact);
+ if(exact)request=exact;
+ else if(/^(?:任一|任選|任何一款)(?:款|種)?(?:舒肥雞|雞肉)沙拉$/.test(compact))request='任一雞肉沙拉';
+ else if(!explicit||itemMatches(request,ctx.menu).length>1||/[+×]/.test(request))return null;
  const from=new Date(Date.UTC(year,month-1,day)),to=new Date(Date.UTC(endYear,endMonth-1,endDay));
  if(from.getUTCFullYear()!==year||from.getUTCMonth()!==month-1||from.getUTCDate()!==day||
    to.getUTCFullYear()!==endYear||to.getUTCMonth()!==endMonth-1||to.getUTCDate()!==endDay||
    to<from||(to-from)/86400000>14)return null;
  // Do not hide multiple products in one "request" or guess their quantities.
- if(/[，,、+＋]/.test(request))return null;
+ if(!exact&&/[，,、+＋]/.test(request))return null;
  const out=[];
  for(let i=0;i<=(to-from)/86400000;i++){
   const pickup=new Date(from.getTime()+i*86400000).toISOString().slice(0,10);
@@ -108,30 +131,10 @@ function dateRangeEach(s,ctx){
 }
 function parseLine(line,ctx){const s=canon(line);
  const eachRange=dateRangeEach(s,ctx);if(eachRange)return eachRange;
- // Specific LINE order: "11/10-11/12 任一雞肉沙拉×1" means one garden salad
- // WITH one chicken add-on on EACH consecutive date, NOT a single flexible date.
- const chickenRange=s.match(/(?:(20\d{2})\s*[\/.年-])?(\d{1,2})\s*[\/.月]\s*(\d{1,2})\s*[-~～至到]\s*(?:(\d{1,2})\s*[\/.月])?(\d{1,2})\s*(?:日)?\s*(?:任一|任選|任何一款)?\s*(?:款|種)?\s*雞肉沙拉\s*(?:[×xX*+]\s*(\d{1,2}))?/);
- if(chickenRange){
-  const year=+(chickenRange[1]||ctx.year),month=+chickenRange[2],start=+chickenRange[3],
-    endMonth=+(chickenRange[4]||month),end=+chickenRange[5],qty=+(chickenRange[6]||1);
-  const from=new Date(year,month-1,start),to=new Date(year,endMonth-1,end);
-  if(from.getFullYear()===year&&from.getMonth()===month-1&&from.getDate()===start&&
-    to.getFullYear()===year&&to.getMonth()===endMonth-1&&to.getDate()===end&&
-    to>=from&&(to-from)/86400000<=14&&qty>=1&&qty<=50){
-   const out=[];for(let d=new Date(from),i=0;d<=to;d.setDate(d.getDate()+1),i++){
-    const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    out.push({customer:ctx.customer||'',date,item:ctx.menu?.includes('任一雞肉沙拉')?'任一雞肉沙拉':'田園沙拉',qty,
-     notes:s,
-     mode:'add',reviewRequired:true,reason:'按日期分列雞肉沙拉，請核對口味與數量',
-     sourceIndex:ctx.sourceIndex??0,line:ctx.lineNo*100+i});
-   }
-   return out;
-  }
- }
 const ds=dates(s,ctx.year);if(!ds.length&&!ctx.defaultDate)return [];
 // When each date has its own product text, parse each dated section independently.
 // Keep paired dates such as "11/10＋11/11 咖啡核桃＋紅茶" for the shared-list rule below.
-if(ds.length>1&&ds.every((d,i)=>/[一-龥A-Za-z]/.test(s.slice(d.end,ds[i+1]?.start||s.length)))&&
+if(ds.length>1&&!/^(?:至|到)$/.test(s.slice(ds[0].end,ds[1].start).trim())&&ds.every((d,i)=>/[一-龥A-Za-z]/.test(s.slice(d.end,ds[i+1]?.start||s.length)))&&
    !/(?:任一天|其中一天|擇一|隨便一天)/.test(s)){
  const separated=ds.flatMap((d,i)=>{
   const section=d.date+' '+s.slice(d.end,ds[i+1]?.start||s.length).trim();
@@ -190,7 +193,7 @@ if(ds.length>1&&ds.every(d=>d.start<hits[0].start)&&
 }
 return result}
 function parse(text,opts={}){const year=opts.year||new Date().getFullYear();const menu=opts.menu||[];let customer='',sourceIndex=0,date=opts.defaultDate||'',lineNo=0,skipping=false;const out=[],rawLines=String(text).split(/\r?\n/);
-const standaloneRange=/^(?:(?:20\d{2})[\/.-])?\d{1,2}\s*[\/.月-]\s*\d{1,2}\s*(?:日)?\s*[-~～至到]\s*(?:(?:20\d{2})[\/.-])?(?:\d{1,2}\s*[\/.月-]\s*)?\d{1,2}\s*(?:日)?$/;
+const standaloneRange=/^(?:(?:20\d{2})[\/.-])?\d{1,2}\s*[\/.月-]\s*\d{1,2}\s*(?:日)?\s*[-~～〜–—至到]\s*(?:(?:20\d{2})[\/.-])?(?:\d{1,2}\s*[\/.月-]\s*)?\d{1,2}\s*(?:日)?$/;
 const lines=[];
 for(let i=0;i<rawLines.length;i++){
  if(standaloneRange.test(canon(rawLines[i]))&&i+1<rawLines.length&&
